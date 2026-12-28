@@ -454,7 +454,7 @@
       if (params.category) filter.push({ term: { 'category_name.raw': String(params.category) } });
       if (params.location) filter.push({ term: { locations: String(params.location) } });
       const source = ['slug','company','title','description','category_name','locations','tags','location_base','position_type','experience_level','salary_range','pub_date','apply_url','premium','expired','id','url','source','original_source','brand_logo'];
-      const url = 'https://www.workingnomads.com/jobsapi/_search?_source=' + encodeURIComponent(source.join(',')) + '&_source_exclude=description';
+      const url = 'https://www.workingnomads.com/jobsapi/_search?_source=' + encodeURIComponent(source.join(',')) + '';
       const body = { sort: params.sort === 'premium' ? [{premium:{order:'desc'}},{pub_date:{order:'desc'}}] : [{pub_date:{order:'desc'}}], size: sizeNum, from, track_total_hits: true, query: { bool: { must, filter } } };
       const res = await fetch(url, { method:'POST', headers:{'accept':'application/json, text/plain, */*','content-type':'application/json;charset=UTF-8'}, body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));

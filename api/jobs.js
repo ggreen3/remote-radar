@@ -37,7 +37,7 @@
     'original_source', 'brand_logo',
   ];
   const sourceParam = encodeURIComponent(source.join(','));
-  const url = `https://www.workingnomads.com/jobsapi/_search?_source=${sourceParam}&_source_exclude=description`;
+  const url = `https://www.workingnomads.com/jobsapi/_search?_source=${sourceParam}`;
 
   const body = {
     sort: sort === 'premium' ? [{ premium: { order: 'desc' } }, { pub_date: { order: 'desc' } }] : [{ pub_date: { order: 'desc' } }],
