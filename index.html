@@ -470,14 +470,24 @@
 
     async function fetchJobs(params) {
       const qs = new URLSearchParams(params);
+      // On static hosts (GitHub Pages) /api/jobs doesn't exist; go direct first.
+      const isStaticHost = location.hostname.endsWith('github.io');
+      if (!isStaticHost) {
+        try {
+          const res = await fetch('api/jobs?' + qs.toString(), {headers:{'accept':'application/json'}});
+          if (res.ok) { const data = await res.json(); if (data && Array.isArray(data.jobs)) return data; }
+        } catch (_) { /* fall through */ }
+      }
       try {
-        const res = await fetch('api/jobs?' + qs.toString(), {headers:{'accept':'application/json'}});
-        if (res.ok) {
-          const data = await res.json();
-          if (data && Array.isArray(data.jobs)) return data;
-        }
-      } catch (_) { /* fall through to direct */ }
-      return fetchJobsDirect(params);
+        return await fetchJobsDirect(params);
+      } catch (err) {
+        // Last resort: try proxy path (useful on Vercel)
+        try {
+          const res = await fetch('api/jobs?' + qs.toString(), {headers:{'accept':'application/json'}});
+          if (res.ok) { const data = await res.json(); if (data && Array.isArray(data.jobs)) return data; }
+        } catch (_) {}
+        throw err;
+      }
     }
 
     async function checkNew(opts={silent:false}) {
@@ -525,7 +535,7 @@
         setStatus('err', 'Check failed');
         $('resultMeta').textContent = 'Error';
         if (!opts.silent || !state.lastCheck) {
-          feedBody.innerHTML = `<div class="error"><h4>Couldn’t reach the job feed</h4><p>${escapeHtml(err.message || String(err))}. Check your connection and try again. The last known state stays on this device.</p></div>`;
+          feedBody.innerHTML = `<div class="error"><h4>Couldn’t reach the job feed</h4><p>${escapeHtml(err.message || String(err))}</p><p style="margin-top:8px;color:#94A3B8">Tip: hard-refresh once (Ctrl+Shift+R) to update the app shell, then try again.</p></div>`;
         }
         updateMeta();
       } finally {
