@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Remote Radar — New remote jobs, first.</title>
-  <link rel="manifest" href="/manifest.json">
-  <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/icons/icon-192.svg">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -443,12 +443,41 @@
       updateMeta();
     }
 
+    async function fetchJobsDirect(params) {
+      const pageNum = Math.max(1, parseInt(params.page || '1', 10) || 1);
+      const sizeNum = Math.min(100, Math.max(1, parseInt(params.size || '20', 10) || 20));
+      const from = (pageNum - 1) * sizeNum;
+      const must = [{ exists: { field: 'pub_date' } }];
+      const q = String(params.q || '').trim();
+      if (q) must.push({ query_string: { query: q, fields: ['title^2', 'description', 'company'], default_operator: 'AND' } });
+      const filter = [];
+      if (params.category) filter.push({ term: { 'category_name.raw': String(params.category) } });
+      if (params.location) filter.push({ term: { locations: String(params.location) } });
+      const source = ['slug','company','title','description','category_name','locations','tags','location_base','position_type','experience_level','salary_range','pub_date','apply_url','premium','expired','id','url','source','original_source','brand_logo'];
+      const url = 'https://www.workingnomads.com/jobsapi/_search?_source=' + encodeURIComponent(source.join(',')) + '&_source_exclude=description';
+      const body = { sort: params.sort === 'premium' ? [{premium:{order:'desc'}},{pub_date:{order:'desc'}}] : [{pub_date:{order:'desc'}}], size: sizeNum, from, track_total_hits: true, query: { bool: { must, filter } } };
+      const res = await fetch(url, { method:'POST', headers:{'accept':'application/json, text/plain, */*','content-type':'application/json;charset=UTF-8'}, body: JSON.stringify(body) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((data && data.error && data.error.reason) || ('HTTP ' + res.status));
+      const hits = (data.hits && data.hits.hits) || [];
+      const total = (data.hits && data.hits.total && data.hits.total.value) || 0;
+      const jobs = hits.map(hit => {
+        const s = hit._source || {};
+        return { id:s.id, title:s.title||'', company:s.company||'', category:s.category_name||'', locations:Array.isArray(s.locations)?s.locations:[], tags:Array.isArray(s.tags)?s.tags:[], position_type:s.position_type||'', experience_level:s.experience_level||'', salary_range:s.salary_range||'', pub_date:s.pub_date||null, apply_url:s.apply_url||'', url:s.url || (s.slug ? 'https://www.workingnomads.com/jobs/' + s.slug : ''), slug:s.slug||'', premium:!!s.premium };
+      });
+      return { total, page: pageNum, page_size: sizeNum, pages: Math.max(1, Math.ceil(total/sizeNum)), count: jobs.length, jobs, fetched_at: new Date().toISOString() };
+    }
+
     async function fetchJobs(params) {
       const qs = new URLSearchParams(params);
-      const res = await fetch('/api/jobs?' + qs.toString(), {headers:{'accept':'application/json'}});
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || data.message || ('HTTP ' + res.status));
-      return data;
+      try {
+        const res = await fetch('api/jobs?' + qs.toString(), {headers:{'accept':'application/json'}});
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.jobs)) return data;
+        }
+      } catch (_) { /* fall through to direct */ }
+      return fetchJobsDirect(params);
     }
 
     async function checkNew(opts={silent:false}) {
@@ -577,11 +606,11 @@
       try {
         const reg = navigator.serviceWorker && navigator.serviceWorker.ready;
         if (reg) {
-          reg.then(r => r.showNotification(title, { body, icon: '/icons/icon-192.svg', badge: '/icons/icon-192.svg', tag: 'remote-radar-new', data: { url: '/' } }));
+          reg.then(r => r.showNotification(title, { body, icon: 'icons/icon-192.svg', badge: 'icons/icon-192.svg', tag: 'remote-radar-new', data: { url: '/' } }));
           return;
         }
       } catch {}
-      try { new Notification(title, { body, icon: '/icons/icon-192.svg' }); } catch {}
+      try { new Notification(title, { body, icon: 'icons/icon-192.svg' }); } catch {}
     }
 
     // events
@@ -615,7 +644,7 @@
 
     // service worker
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
     }
 
     // init
