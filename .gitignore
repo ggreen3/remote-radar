@@ -1,0 +1,6 @@
+﻿node_modules
+.vercel
+.env
+seen.json
+watcher_seen.json
+*.log

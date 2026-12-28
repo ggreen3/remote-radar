@@ -1,0 +1,628 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0F14">
+  <meta name="description" content="Remote Radar — live remote job discovery with new-listing alerts.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Remote Radar — New remote jobs, first.</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0B0F14; --bg2:#101722; --card:#141B24; --card2:#182131; --line:#223042;
+      --text:#EDF2F7; --muted:#94A3B8; --dim:#6B7C90; --accent:#35D07F; --accent2:#6C9EFF;
+      --warn:#F6C76E; --danger:#FF7A7A; --radius:14px; --shadow:0 8px 28px rgba(0,0,0,.28);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Manrope,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+    a{color:inherit;text-decoration:none}
+    button,input,select{font:inherit;color:inherit}
+    .app{min-height:100vh;display:flex;flex-direction:column}
+    .topbar{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);background:rgba(11,15,20,.82);border-bottom:1px solid rgba(34,48,66,.8)}
+    .topbar-inner{max-width:1280px;margin:0 auto;padding:14px 18px;display:flex;align-items:center;gap:14px;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:12px;min-width:0}
+    .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#1d7d4d,#35D07F);display:grid;place-items:center;box-shadow:0 0 0 1px rgba(53,208,127,.25),0 8px 24px rgba(53,208,127,.18);flex:0 0 auto}
+    .logo svg{width:20px;height:20px}
+    .brand h1{font-size:18px;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.02em}
+    .brand p{margin:2px 0 0;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .top-actions{display:flex;align-items:center;gap:10px}
+    .pill{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#0f1620;color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(53,208,127,.12)}
+    .dot.warn{background:var(--warn);box-shadow:0 0 0 4px rgba(246,199,110,.12)}
+    .dot.err{background:var(--danger);box-shadow:0 0 0 4px rgba(255,122,122,.12)}
+    .btn{appearance:none;border:1px solid var(--line);background:#121a25;color:var(--text);padding:10px 14px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;transition:.15s ease;display:inline-flex;align-items:center;gap:8px}
+    .btn:hover{border-color:#35506f;background:#162131;transform:translateY(-1px)}
+    .btn:active{transform:translateY(0)}
+    .btn.primary{background:rgba(53,208,127,.12);border-color:rgba(53,208,127,.35);color:#9AF0C2}
+    .btn.primary:hover{background:rgba(53,208,127,.18)}
+    .btn.ghost{background:transparent}
+    .btn.small{padding:8px 10px;font-size:12px}
+    .layout{max-width:1280px;margin:0 auto;padding:22px 18px 40px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:22px;width:100%}
+    .sidebar{display:flex;flex-direction:column;gap:16px;position:sticky;top:84px;align-self:start}
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .nav{padding:10px}
+    .nav-label{padding:10px 10px 6px;font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--dim);text-transform:uppercase}
+    .nav-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 12px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;font-size:14px;font-weight:700}
+    .nav-btn:hover{background:#182232;color:var(--text)}
+    .nav-btn.active{background:rgba(53,208,127,.1);border-color:rgba(53,208,127,.22);color:#DFFBEA}
+    .nav-left{display:flex;align-items:center;gap:10px}
+    .badge{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:#1e2b3b;color:#c9d7e6;display:inline-grid;place-items:center;font-size:11px;font-weight:800}
+    .badge.new{background:rgba(53,208,127,.18);color:#8FF0BE}
+    .status-card{padding:16px}
+    .status-card h3{margin:0 0 12px;font-size:13px;color:var(--muted);font-weight:800;letter-spacing:.02em}
+    .stat-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed #223042;font-size:13px}
+    .stat-row:last-child{border-bottom:0;padding-bottom:0}
+    .stat-row span{color:var(--muted)}
+    .stat-row strong{color:var(--text);font-weight:700;text-align:right}
+    .main{min-width:0;display:flex;flex-direction:column;gap:18px}
+    .hero{padding:22px 22px 18px;display:flex;justify-content:space-between;gap:18px;align-items:flex-start;background:linear-gradient(180deg,#141c27 0%, #121922 100%)}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#9AF0C2;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}
+    .hero h2{margin:0;font-size:30px;line-height:1.15;letter-spacing:-.03em}
+    .hero p{margin:10px 0 0;color:var(--muted);max-width:720px;font-size:14px;line-height:1.7}
+    .hero-meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    .meta-chip{padding:8px 10px;border-radius:9px;background:#0f1620;border:1px solid #223042;color:var(--muted);font-size:12px;font-weight:600}
+    .meta-chip strong{color:var(--text);margin-left:4px}
+    .hero-right{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+    .toolbar{padding:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+    .field label{font-size:11px;font-weight:800;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+    .input,.select{background:#0f1620;border:1px solid #26354a;color:var(--text);padding:11px 12px;border-radius:10px;font-size:14px;min-width:0;outline:none;transition:border-color .15s ease, box-shadow .15s ease}
+    .input:focus,.select:focus{border-color:#3d6ea0;box-shadow:0 0 0 3px rgba(108,158,255,.12)}
+    .input{min-width:240px;flex:1}
+    .select{min-width:170px}
+    .toolbar .spacer{flex:1}
+    .feed{display:flex;flex-direction:column;gap:12px}
+    .feed-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 2px}
+    .feed-head h3{margin:0;font-size:15px;font-weight:800}
+    .feed-head p{margin:4px 0 0;color:var(--muted);font-size:13px}
+    .cards{display:flex;flex-direction:column;gap:10px}
+    .job{padding:18px;border-radius:14px;background:var(--card);border:1px solid var(--line);transition:.15s ease;display:block}
+    .job:hover{border-color:#36506f;background:#162031;transform:translateY(-1px)}
+    .job-top{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+    .job-title{margin:0;font-size:17px;line-height:1.35;font-weight:800;letter-spacing:-.01em}
+    .job-company{margin-top:7px;color:#C7D5E5;font-size:13px;font-weight:600}
+    .job-meta{margin-top:8px;color:var(--muted);font-size:12px;display:flex;flex-wrap:wrap;gap:8px 14px}
+    .job-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:0 0 auto}
+    .time{font-size:12px;color:#9FB1C7;font-weight:700;white-space:nowrap}
+    .tag-new{display:inline-flex;align-items:center;padding:5px 8px;border-radius:999px;background:rgba(53,208,127,.12);color:#8FF0BE;border:1px solid rgba(53,208,127,.24);font-size:10px;font-weight:800;letter-spacing:.05em}
+    .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+    .tag{padding:6px 9px;border-radius:999px;background:#101824;border:1px solid #243247;color:#AFC1D6;font-size:11px;font-weight:700}
+    .tag.cat{color:#B9CCFF;border-color:#2b3f61;background:#121b2a}
+    .job-foot{margin-top:14px;display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--dim);font-size:12px}
+    .source{display:flex;align-items:center;gap:8px}
+    .source:before{content:"";width:7px;height:7px;border-radius:50%;background:#6C9EFF;box-shadow:0 0 0 4px rgba(108,158,255,.1)}
+    .empty,.error,.loading{padding:34px 22px;border-radius:14px;border:1px dashed #2a3a50;background:#101722;text-align:center}
+    .empty h4,.error h4,.loading h4{margin:0 0 8px;font-size:16px}
+    .empty p,.error p,.loading p{margin:0;color:var(--muted);font-size:14px;line-height:1.7}
+    .error{border-color:rgba(255,122,122,.28);background:rgba(70,20,20,.18)}
+    .error h4{color:#ffb0b0}
+    .skeleton{height:118px;border-radius:14px;background:linear-gradient(90deg,#141b24 25%,#192231 37%,#141b24 63%);background-size:400% 100%;animation:shimmer 1.2s infinite;border:1px solid var(--line)}
+    @keyframes shimmer{0%{background-position:100% 0}100%{background-position:0 0}}
+    .pager{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 2px;flex-wrap:wrap}
+    .pager-left{color:var(--muted);font-size:13px}
+    .pager-right{display:flex;gap:8px;align-items:center}
+    .page-num{font-size:13px;color:var(--muted);min-width:90px;text-align:center;font-weight:700}
+    .footer-note{padding:0 2px;color:var(--dim);font-size:12px;line-height:1.7}
+    .install-banner{display:none;padding:12px 14px;align-items:center;justify-content:space-between;gap:12px}
+    .install-banner.show{display:flex}
+    .install-banner p{margin:0;color:var(--muted);font-size:13px}
+    @media (max-width: 980px){
+      .layout{grid-template-columns:1fr;gap:16px;padding:16px 14px 28px}
+      .sidebar{position:static;order:2}
+      .hero{flex-direction:column}
+      .hero-right{justify-content:flex-start}
+    }
+    @media (max-width: 720px){
+      .topbar-inner{padding:12px 14px;gap:10px}
+      .brand p{display:none}
+      .hide-mobile{display:none}
+      .hero{padding:18px}
+      .hero h2{font-size:26px}
+      .toolbar{padding:12px}
+      .input,.select{width:100%;min-width:0}
+      .field{width:100%}
+      .toolbar .btn{width:100%;justify-content:center}
+      .job-top{flex-direction:column}
+      .job-right{align-items:flex-start;flex-direction:row}
+      .pager{flex-direction:column;align-items:flex-start}
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#062012" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path><circle cx="12" cy="12" r="1.5" fill="#062012" stroke="none"></circle></svg>
+          </div>
+          <div style="min-width:0">
+            <h1>Remote Radar</h1>
+            <p>Live remote opportunities, verified by source check time</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <div class="pill" id="livePill" title="Monitoring status"><span class="dot" id="liveDot"></span><span id="liveText">Monitoring</span></div>
+          <button class="btn small ghost hide-mobile" id="installBtn" style="display:none">Install app</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <nav class="panel nav" aria-label="Views">
+          <div class="nav-label">Workspace</div>
+          <button class="nav-btn active" data-view="new">
+            <span class="nav-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>
+              New listings
+            </span>
+            <span class="badge new" id="newBadge">0</span>
+          </button>
+          <button class="nav-btn" data-view="search">
+            <span class="nav-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              Search jobs
+            </span>
+            <span class="badge" id="totalBadge">—</span>
+          </button>
+        </nav>
+
+        <div class="panel status-card">
+          <h3>Monitor status</h3>
+          <div class="stat-row"><span>Last check</span><strong id="statLast">Never</strong></div>
+          <div class="stat-row"><span>Next check</span><strong id="statNext">—</strong></div>
+          <div class="stat-row"><span>New this session</span><strong id="statNew">0</strong></div>
+          <div class="stat-row"><span>Source</span><strong>Working Nomads</strong></div>
+        </div>
+
+        <div class="panel status-card">
+          <h3>Trust signals</h3>
+          <div class="stat-row"><span>Feed</span><strong id="statFeed">Live API</strong></div>
+          <div class="stat-row"><span>Auto-check</span><strong id="statAuto">Off</strong></div>
+          <div class="stat-row"><span>Failures</span><strong id="statFail">0</strong></div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <section class="panel hero">
+          <div>
+            <div class="eyebrow"><span class="dot" style="width:6px;height:6px"></span> Opportunity radar</div>
+            <h2 id="heroTitle">What’s new since your last check?</h2>
+            <p id="heroText">Remote Radar polls the source API, keeps a local seen-history on this device, and surfaces only listings you haven’t reviewed yet. Fast, transparent, and honest about freshness.</p>
+            <div class="hero-meta">
+              <div class="meta-chip">Checked <strong id="metaChecked">never</strong></div>
+              <div class="meta-chip">Unseen <strong id="metaUnseen">0</strong></div>
+              <div class="meta-chip">Mode <strong id="metaMode">New listings</strong></div>
+            </div>
+          </div>
+          <div class="hero-right">
+            <button class="btn primary" id="checkBtn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+              Check now
+            </button>
+            <button class="btn" id="autoBtn">Auto-check: Off</button>
+            <button class="btn ghost" id="notifyBtn">Enable alerts</button>
+          </div>
+        </section>
+
+        <div class="panel install-banner" id="installBanner">
+          <p><strong style="color:var(--text)">Install Remote Radar.</strong> Get a fast, app-like view with one tap.</p>
+          <div style="display:flex;gap:8px">
+            <button class="btn small primary" id="installBtn2">Install</button>
+            <button class="btn small ghost" id="dismissInstall">Not now</button>
+          </div>
+        </div>
+
+        <section class="panel toolbar" id="searchBar" style="display:none">
+          <div class="field" style="flex:2;min-width:240px">
+            <label for="q">Keyword</label>
+            <input class="input" id="q" placeholder="python, react, data, design…" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="cat">Category</label>
+            <select class="select" id="cat">
+              <option value="">All categories</option>
+              <option>Development</option><option>Design</option><option>Marketing</option>
+              <option>Management</option><option>Sales</option><option>Product</option>
+              <option>Customer Success</option><option>Human Resources</option><option>Finance / Legal</option>
+              <option>System Administration</option><option>Writing</option><option>Data Analysis</option>
+              <option>Consulting</option><option>Education</option><option>Healthcare</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="loc">Location</label>
+            <select class="select" id="loc">
+              <option value="">Anywhere</option>
+              <option value="Anywhere in the World">Anywhere in the World</option>
+              <option value="North America">North America</option>
+              <option value="Europe">Europe</option>
+              <option value="USA">USA</option>
+              <option value="UK">UK</option>
+              <option value="Canada">Canada</option>
+              <option value="Latin America">Latin America</option>
+              <option value="APAC">APAC</option>
+            </select>
+          </div>
+          <div class="field" style="justify-content:flex-end">
+            <label>&nbsp;</label>
+            <button class="btn primary" id="searchBtn">Search</button>
+          </div>
+        </section>
+
+        <section class="feed">
+          <div class="feed-head">
+            <div>
+              <h3 id="feedTitle">New listings</h3>
+              <p id="feedSub">Unseen jobs since the last check on this device.</p>
+            </div>
+            <div class="meta-chip" id="resultMeta">Ready</div>
+          </div>
+
+          <div id="feedBody" class="cards">
+            <div class="loading"><h4>Ready to scan</h4><p>Hit <strong>Check now</strong> to pull the latest remote jobs. First check seeds your baseline so you only get alerted on truly new postings after this.</p></div>
+          </div>
+
+          <div class="pager" id="pager" style="display:none">
+            <div class="pager-left" id="pageInfo"></div>
+            <div class="pager-right">
+              <button class="btn small" id="prevBtn">Previous</button>
+              <div class="page-num" id="pageNum">Page 1</div>
+              <button class="btn small" id="nextBtn">Next</button>
+            </div>
+          </div>
+
+          <p class="footer-note" id="footerNote">Source: Working Nomads internal job feed, fetched live through this app’s serverless proxy. “New” is calculated locally on your device using seen job IDs.</p>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const SEEN_KEY = 'rr_seen_v1';
+    const SEEN_IDS_KEY = 'rr_seen_ids_v1';
+    const NOTIFY_KEY = 'rr_notify_v1';
+    const AUTO_KEY = 'rr_auto_v1';
+
+    const state = {
+      view: 'new',
+      page: 1,
+      pages: 1,
+      total: 0,
+      jobs: [],
+      newJobs: [],
+      seen: loadSeen(),
+      seenIds: loadSeenIds(),
+      lastCheck: null,
+      nextCheck: null,
+      auto: localStorage.getItem(AUTO_KEY) === '1',
+      timer: null,
+      countdown: null,
+      fails: 0,
+      notify: localStorage.getItem(NOTIFY_KEY) === '1',
+      deferredPrompt: null,
+      seeded: localStorage.getItem(SEEN_KEY) !== null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const feedBody = $('feedBody');
+
+    function loadSeen() {
+      try { return JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {}; } catch { return {}; }
+    }
+    function saveSeen() {
+      localStorage.setItem(SEEN_KEY, JSON.stringify(state.seen));
+      localStorage.setItem(SEEN_IDS_KEY, JSON.stringify(state.seenIds.slice(-5000)));
+    }
+    function loadSeenIds() {
+      try { const v = JSON.parse(localStorage.getItem(SEEN_IDS_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+    }
+    function seenSet() { return new Set(state.seenIds.map(String)); }
+
+    function fmtAgo(iso) {
+      if (!iso) return 'never';
+      const ms = Date.now() - new Date(iso).getTime();
+      const s = Math.max(0, Math.floor(ms / 1000));
+      if (s < 60) return s + 's ago';
+      const m = Math.floor(s / 60); if (m < 60) return m + 'm ago';
+      const h = Math.floor(m / 60); if (h < 24) return h + 'h ago';
+      const d = Math.floor(h / 24); return d + 'd ago';
+    }
+    function fmtDate(iso) {
+      if (!iso) return 'Date unknown';
+      try { return new Date(iso).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}); } catch { return iso; }
+    }
+    function escapeHtml(s) {
+      return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function setStatus(kind, text) {
+      $('liveText').textContent = text;
+      const dot = $('liveDot');
+      dot.className = 'dot' + (kind === 'warn' ? ' warn' : kind === 'err' ? ' err' : '');
+    }
+
+    function updateMeta() {
+      $('newBadge').textContent = String(state.newJobs.length);
+      $('totalBadge').textContent = state.total ? String(state.total) : '—';
+      $('statLast').textContent = state.lastCheck ? fmtAgo(state.lastCheck) : 'Never';
+      $('metaChecked').textContent = state.lastCheck ? fmtAgo(state.lastCheck) : 'never';
+      $('metaUnseen').textContent = String(state.newJobs.length);
+      $('statNew').textContent = String(state.newJobs.length);
+      $('statFail').textContent = String(state.fails);
+      $('statAuto').textContent = state.auto ? 'On (60s)' : 'Off';
+      $('autoBtn').textContent = 'Auto-check: ' + (state.auto ? 'On' : 'Off');
+      $('metaMode').textContent = state.view === 'new' ? 'New listings' : 'Search';
+      $('notifyBtn').textContent = state.notify && Notification.permission === 'granted' ? 'Alerts on' : 'Enable alerts';
+    }
+
+    function skeletons(n=6) {
+      feedBody.innerHTML = Array.from({length:n}).map(()=>'<div class="skeleton"></div>').join('');
+    }
+
+    function jobCard(job, isNew) {
+      const loc = (job.locations && job.locations.length) ? job.locations.slice(0,3).join(' · ') : 'Remote';
+      const tags = (job.tags || []).slice(0,5).map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('');
+      const company = escapeHtml(job.company || 'Unknown company');
+      const title = escapeHtml(job.title || 'Untitled role');
+      const url = escapeHtml(job.url || '#');
+      return `
+        <a class="job" href="${url}" target="_blank" rel="noopener noreferrer">
+          <div class="job-top">
+            <div style="min-width:0">
+              <h4 class="job-title">${title}</h4>
+              <div class="job-company">${company}</div>
+              <div class="job-meta">
+                <span>${escapeHtml(loc)}</span>
+                ${job.position_type ? `<span>${escapeHtml(job.position_type)}</span>` : ''}
+                ${job.salary_range ? `<span>${escapeHtml(job.salary_range)}</span>` : ''}
+              </div>
+            </div>
+            <div class="job-right">
+              ${isNew ? '<span class="tag-new">NEW</span>' : ''}
+              <span class="time" title="${escapeHtml(job.pub_date || '')}">${escapeHtml(fmtDate(job.pub_date))}</span>
+            </div>
+          </div>
+          <div class="tags">
+            ${job.category ? `<span class="tag cat">${escapeHtml(job.category)}</span>` : ''}
+            ${tags}
+          </div>
+          <div class="job-foot">
+            <span class="source">Source verified ${escapeHtml(fmtAgo(state.lastCheck))}</span>
+            <span>View opportunity ↗</span>
+          </div>
+        </a>`;
+    }
+
+    function renderFeed() {
+      const list = state.view === 'new' ? state.newJobs : state.jobs;
+      $('feedTitle').textContent = state.view === 'new' ? 'New listings' : 'Search results';
+      $('feedSub').textContent = state.view === 'new'
+        ? 'Unseen jobs since the last check on this device. Open a listing or run another check to keep the feed clean.'
+        : 'Live results from the Working Nomads feed. Newest first by publish date.';
+      $('searchBar').style.display = state.view === 'search' ? 'flex' : 'none';
+      $('pager').style.display = state.view === 'search' ? 'flex' : 'none';
+      $('heroTitle').textContent = state.view === 'new' ? 'What’s new since your last check?' : 'Find the right remote role fast.';
+      $('heroText').textContent = state.view === 'new'
+        ? 'Remote Radar polls the source API, keeps a local seen-history on this device, and surfaces only listings you haven’t reviewed yet. Fast, transparent, and honest about freshness.'
+        : 'Search the live feed by keyword, category, and location. Results come straight from the source API through a lightweight proxy.';
+      $('resultMeta').textContent = state.view === 'new'
+        ? `${list.length} unseen`
+        : `${state.total.toLocaleString()} matches`;
+
+      if (!list.length) {
+        if (state.view === 'new') {
+          feedBody.innerHTML = `
+            <div class="empty">
+              <h4>${state.lastCheck ? 'No new listings right now' : 'Ready for your first scan'}</h4>
+              <p>${state.lastCheck
+                ? 'You’re up to date. The next auto-check will catch new postings as soon as they appear in the source feed.'
+                : 'Your first check creates a local baseline. After that, only genuinely new jobs will appear here and trigger alerts.'}</p>
+            </div>`;
+        } else {
+          feedBody.innerHTML = `<div class="empty"><h4>No jobs match these filters</h4><p>Try a broader keyword, clear the category, or switch location back to Anywhere.</p></div>`;
+        }
+        updateMeta();
+        return;
+      }
+
+      const newSet = new Set(state.newJobs.map(j => String(j.id)));
+      feedBody.innerHTML = list.map(j => jobCard(j, newSet.has(String(j.id)))).join('');
+      $('pageInfo').textContent = state.view === 'search' ? `Showing ${(state.page-1)*20+1}-${Math.min(state.page*20, state.total)} of ${state.total.toLocaleString()}` : '';
+      $('pageNum').textContent = `Page ${state.page} / ${state.pages}`;
+      $('prevBtn').disabled = state.page <= 1;
+      $('nextBtn').disabled = state.page >= state.pages;
+      updateMeta();
+    }
+
+    async function fetchJobs(params) {
+      const qs = new URLSearchParams(params);
+      const res = await fetch('/api/jobs?' + qs.toString(), {headers:{'accept':'application/json'}});
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || data.message || ('HTTP ' + res.status));
+      return data;
+    }
+
+    async function checkNew(opts={silent:false}) {
+      const btn = $('checkBtn');
+      btn.disabled = true;
+      setStatus('warn', 'Checking…');
+      $('resultMeta').textContent = 'Checking source…';
+      try {
+        const data = await fetchJobs({page:1, size:100, sort:'date'});
+        const jobs = data.jobs || [];
+        const s = seenSet();
+        const fresh = jobs.filter(j => j.id != null && !s.has(String(j.id)));
+
+        if (!state.seeded) {
+          // First run: seed baseline so the user only gets alerted for future posts.
+          for (const j of jobs) { if (j.id != null) { s.add(String(j.id)); state.seen[String(j.id)] = j.pub_date || new Date().toISOString(); } }
+          state.seenIds = Array.from(s);
+          state.seeded = true;
+          state.newJobs = fresh.slice(0, 0); // don't flood on first seed
+          state.lastCheck = new Date().toISOString();
+          state.fails = 0;
+          saveSeen();
+          setStatus('ok', 'Monitoring');
+          $('resultMeta').textContent = `Baseline set (${jobs.length} jobs)`;
+          feedBody.innerHTML = `<div class="empty"><h4>Baseline saved</h4><p>We indexed the latest ${jobs.length} jobs on this device. Turn on auto-check and we’ll surface only jobs that appear after this moment.</p></div>`;
+        } else {
+          for (const j of fresh) { s.add(String(j.id)); state.seen[String(j.id)] = new Date().toISOString(); }
+          if (fresh.length) {
+            state.seenIds = Array.from(s);
+            saveSeen();
+            // merge fresh at top, unique
+            const existing = new Set(state.newJobs.map(j=>String(j.id)));
+            state.newJobs = [...fresh.filter(j=>!existing.has(String(j.id))), ...state.newJobs].slice(0,200);
+            notifyNew(fresh);
+          }
+          state.lastCheck = new Date().toISOString();
+          state.fails = 0;
+          setStatus('ok', 'Monitoring');
+          $('resultMeta').textContent = fresh.length ? `${fresh.length} new found` : 'Up to date';
+          if (state.view === 'new') renderFeed();
+        }
+        updateMeta();
+      } catch (err) {
+        state.fails += 1;
+        setStatus('err', 'Check failed');
+        $('resultMeta').textContent = 'Error';
+        if (!opts.silent || !state.lastCheck) {
+          feedBody.innerHTML = `<div class="error"><h4>Couldn’t reach the job feed</h4><p>${escapeHtml(err.message || String(err))}. Check your connection and try again. The last known state stays on this device.</p></div>`;
+        }
+        updateMeta();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function runSearch(page=1) {
+      state.page = page;
+      skeletons(5);
+      $('resultMeta').textContent = 'Loading…';
+      try {
+        const data = await fetchJobs({
+          page,
+          size: 20,
+          q: $('q').value.trim(),
+          category: $('cat').value,
+          location: $('loc').value,
+          sort: 'date',
+        });
+        state.jobs = data.jobs || [];
+        state.total = data.total || 0;
+        state.pages = data.pages || 1;
+        state.page = data.page || page;
+        state.lastCheck = new Date().toISOString();
+        state.fails = 0;
+        setStatus('ok', 'Monitoring');
+        renderFeed();
+        updateMeta();
+      } catch (err) {
+        state.fails += 1;
+        setStatus('err', 'Check failed');
+        feedBody.innerHTML = `<div class="error"><h4>Couldn’t load jobs</h4><p>${escapeHtml(err.message || String(err))}</p></div>`;
+        updateMeta();
+      }
+    }
+
+    function switchView(view) {
+      state.view = view;
+      document.querySelectorAll('.nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+      if (view === 'search' && !state.jobs.length) runSearch(1); else renderFeed();
+      updateMeta();
+    }
+
+    function scheduleAuto() {
+      clearInterval(state.timer); clearInterval(state.countdown);
+      if (!state.auto) { $('statNext').textContent = '—'; return; }
+      const interval = 60000;
+      state.nextCheck = Date.now() + interval;
+      state.timer = setInterval(() => { checkNew({silent:true}); state.nextCheck = Date.now() + interval; }, interval);
+      state.countdown = setInterval(() => {
+        const rem = Math.max(0, Math.ceil((state.nextCheck - Date.now())/1000));
+        $('statNext').textContent = rem + 's';
+      }, 1000);
+      $('statNext').textContent = '60s';
+    }
+
+    async function toggleNotify() {
+      if (!('Notification' in window)) { alert('Notifications are not supported in this browser.'); return; }
+      if (Notification.permission === 'granted') {
+        state.notify = !state.notify;
+        localStorage.setItem(NOTIFY_KEY, state.notify ? '1' : '0');
+        updateMeta();
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      state.notify = perm === 'granted';
+      localStorage.setItem(NOTIFY_KEY, state.notify ? '1' : '0');
+      updateMeta();
+    }
+
+    function notifyNew(jobs) {
+      if (!state.notify || !('Notification' in window) || Notification.permission !== 'granted') return;
+      const n = jobs.length;
+      const first = jobs[0];
+      const title = n === 1 ? '1 new remote job' : `${n} new remote jobs`;
+      const body = n === 1 ? `${first.title} at ${first.company}` : `${first.title} at ${first.company} + ${n-1} more`;
+      try {
+        const reg = navigator.serviceWorker && navigator.serviceWorker.ready;
+        if (reg) {
+          reg.then(r => r.showNotification(title, { body, icon: '/icons/icon-192.svg', badge: '/icons/icon-192.svg', tag: 'remote-radar-new', data: { url: '/' } }));
+          return;
+        }
+      } catch {}
+      try { new Notification(title, { body, icon: '/icons/icon-192.svg' }); } catch {}
+    }
+
+    // events
+    document.querySelectorAll('.nav-btn[data-view]').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+    $('checkBtn').addEventListener('click', () => checkNew());
+    $('searchBtn').addEventListener('click', () => runSearch(1));
+    $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(1); });
+    $('prevBtn').addEventListener('click', () => runSearch(Math.max(1, state.page - 1)));
+    $('nextBtn').addEventListener('click', () => runSearch(Math.min(state.pages, state.page + 1)));
+    $('autoBtn').addEventListener('click', () => { state.auto = !state.auto; localStorage.setItem(AUTO_KEY, state.auto ? '1':'0'); scheduleAuto(); updateMeta(); if(state.auto) checkNew({silent:true}); });
+    $('notifyBtn').addEventListener('click', toggleNotify);
+
+    // PWA install
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault(); state.deferredPrompt = e;
+      $('installBanner').classList.add('show');
+      const ib = $('installBtn'); ib.style.display = 'inline-flex';
+    });
+    async function doInstall() {
+      if (!state.deferredPrompt) return;
+      state.deferredPrompt.prompt();
+      await state.deferredPrompt.userChoice;
+      state.deferredPrompt = null;
+      $('installBanner').classList.remove('show');
+      $('installBtn').style.display = 'none';
+    }
+    $('installBtn').addEventListener('click', doInstall);
+    $('installBtn2').addEventListener('click', doInstall);
+    $('dismissInstall').addEventListener('click', () => $('installBanner').classList.remove('show'));
+    window.addEventListener('appinstalled', () => { $('installBanner').classList.remove('show'); $('installBtn').style.display='none'; });
+
+    // service worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+    }
+
+    // init
+    updateMeta();
+    renderFeed();
+    if (state.auto) { scheduleAuto(); checkNew({silent:true}); } else { $('statNext').textContent = 'Manual'; }
+    setStatus(state.auto ? 'ok' : 'warn', state.auto ? 'Monitoring' : 'Manual');
+  </script>
+</body>
+</html>
